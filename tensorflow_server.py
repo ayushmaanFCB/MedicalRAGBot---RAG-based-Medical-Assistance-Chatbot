@@ -3,7 +3,7 @@ from sentence_transformers import SentenceTransformer
 import json
 import numpy as np
 import requests
-from components.response import retrieve_context, generate_response, embed_question
+from components.response import retrieve_context, embed_question
 from transformers import T5Tokenizer, TFT5ForConditionalGeneration
 
 # Load the fine-tuned model and tokenizer
