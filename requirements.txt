@@ -5,3 +5,5 @@ faiss-cpu
 flask 
 numpy
 gradio
+rouge_score
+nltk
