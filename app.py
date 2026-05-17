@@ -1,12 +1,15 @@
 import sys
 import os
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import requests
-from fastapi.middleware.cors import CORSMiddleware
 
 # ---------------------------------------------------
 # IMPORT COMPONENTS
@@ -49,6 +52,8 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -80,11 +85,6 @@ class RetrieveResponse(BaseModel):
     documents: list
 
 
-class GenerateResponse(BaseModel):
-    prompt: str
-    response: str
-
-
 class PredictResponse(BaseModel):
     query: str
     condition: str
@@ -94,6 +94,18 @@ class PredictResponse(BaseModel):
     retrieved_documents: list
     prompt: str
     response: str
+    timings: dict
+
+
+# ---------------------------------------------------
+# GET /
+# Serve UI
+# ---------------------------------------------------
+
+
+@app.get("/")
+def root():
+    return FileResponse("static/index.html")
 
 
 # ---------------------------------------------------
@@ -242,10 +254,14 @@ def generate(request: QueryRequest):
 
     try:
         # Step 1 — classify
+        t0 = time.time()
         classification = classify_symptom(request.query)
+        classify_ms = round((time.time() - t0) * 1000)
 
         # Step 2 — retrieve
+        t1 = time.time()
         retrieved_docs = retrieve_documents(request.query)
+        retrieve_ms = round((time.time() - t1) * 1000)
 
         # Step 3 — build prompt
         prompt = build_prompt(
@@ -255,7 +271,11 @@ def generate(request: QueryRequest):
         )
 
         # Step 4 — generate
+        t2 = time.time()
         response = generate_response(prompt)
+        generate_ms = round((time.time() - t2) * 1000)
+
+        total_ms = classify_ms + retrieve_ms + generate_ms
 
     except Exception as e:
         raise HTTPException(
@@ -272,6 +292,12 @@ def generate(request: QueryRequest):
         retrieved_documents=retrieved_docs,
         prompt=prompt,
         response=response,
+        timings={
+            "classify_ms": classify_ms,
+            "retrieve_ms": retrieve_ms,
+            "generate_ms": generate_ms,
+            "total_ms": total_ms,
+        },
     )
 
 
