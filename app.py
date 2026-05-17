@@ -1,40 +1,290 @@
-import tensorflow as tf
-from sentence_transformers import SentenceTransformer
-import json
-from components.response import retrieve_context, generate_response, embed_question
-from transformers import T5Tokenizer, TFT5ForConditionalGeneration
+import sys
+import os
 
-# Load the fine-tuned model and tokenizer
-tokenizer = T5Tokenizer.from_pretrained("flan_t5_medical_tf_-1e_4-800")
-model = TFT5ForConditionalGeneration.from_pretrained("flan_t5_medical_tf_-1e_4-800")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-# Load the retriever model
-retriever_model = SentenceTransformer("all-MiniLM-L6-v2")
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import requests
+from fastapi.middleware.cors import CORSMiddleware
 
-with open("data/embeddings/corpus.json", "r") as f:
-    corpus = json.load(f)
+# ---------------------------------------------------
+# IMPORT COMPONENTS
+# All models load once here at startup
+# ---------------------------------------------------
+
+from components.rag_pipeline import rag_pipeline
+
+from components.tf_symptom_classifier import (
+    classify_symptom,
+    TF_SERVING_URL,
+)
+
+from components.response import (
+    retrieve_documents,
+    retriever_model,
+    index,
+    corpus,
+)
+
+from components.flan_generator import (
+    generate_response,
+    model as flan_model,
+)
+
+from components.prompt_builder import build_prompt
+
+# ---------------------------------------------------
+# FASTAPI APP
+# ---------------------------------------------------
+
+app = FastAPI(
+    title="Medical Agentic RAG API",
+    description=(
+        "Multi-stage agentic medical pipeline: "
+        "TF Serving symptom classification → "
+        "FAISS semantic retrieval → "
+        "FLAN-T5 response generation."
+    ),
+    version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ---------------------------------------------------
+# REQUEST / RESPONSE SCHEMAS
+# ---------------------------------------------------
 
 
-def rag_pipeline(question, corpus, k=3):
-    # Step 1: Encode the question
-    question_embedding = embed_question(question, retriever_model).astype("float32")
+class QueryRequest(BaseModel):
+    query: str
 
-    # Step 2: Retrieve top-k contexts
-    indices, distances = retrieve_context(question_embedding, k)
-    # retrieved_context = " ".join([corpus[i] for i in indices[0]])
-    retrieved_context = "\n\n".join(
-        [f"Document {idx+1}: {corpus[i]}" for idx, i in enumerate(indices[0])]
+
+class ClassifyResponse(BaseModel):
+    query: str
+    condition: str
+    confidence: float
+    low_confidence: bool
+    top3: list
+    condition_context: str
+
+
+class RetrieveResponse(BaseModel):
+    query: str
+    documents: list
+
+
+class GenerateResponse(BaseModel):
+    prompt: str
+    response: str
+
+
+class PredictResponse(BaseModel):
+    query: str
+    condition: str
+    confidence: float
+    low_confidence: bool
+    top3: list
+    retrieved_documents: list
+    prompt: str
+    response: str
+
+
+# ---------------------------------------------------
+# GET /health
+# Checks all components are live and ready
+# ---------------------------------------------------
+
+
+@app.get("/health")
+def health():
+    """
+    Checks all pipeline components are loaded and reachable.
+    """
+
+    status = {}
+
+    # Check FLAN-T5
+    try:
+        _ = flan_model.config
+        status["flan_t5"] = "ok"
+    except Exception as e:
+        status["flan_t5"] = f"error: {e}"
+
+    # Check FAISS index
+    try:
+        status["faiss_index"] = f"ok — {index.ntotal} vectors"
+    except Exception as e:
+        status["faiss_index"] = f"error: {e}"
+
+    # Check corpus
+    try:
+        status["corpus"] = f"ok — {len(corpus)} documents"
+    except Exception as e:
+        status["corpus"] = f"error: {e}"
+
+    # Check retriever model
+    try:
+        _ = retriever_model.encode("test")
+        status["retriever"] = "ok"
+    except Exception as e:
+        status["retriever"] = f"error: {e}"
+
+    # Check TF Serving
+    try:
+        tf_health_url = TF_SERVING_URL.replace(
+            "/v1/models/symptom_classifier:predict",
+            "/v1/models/symptom_classifier",
+        )
+        tf_response = requests.get(tf_health_url, timeout=5)
+        if tf_response.status_code == 200:
+            status["tf_serving"] = "ok"
+        else:
+            status["tf_serving"] = f"error: status {tf_response.status_code}"
+    except Exception as e:
+        status["tf_serving"] = f"error: {e}"
+
+    all_ok = all("ok" in v for v in status.values())
+
+    return {
+        "status": "healthy" if all_ok else "degraded",
+        "components": status,
+    }
+
+
+# ---------------------------------------------------
+# POST /classify
+# Symptom classification via TF Serving only
+# ---------------------------------------------------
+
+
+@app.post("/classify", response_model=ClassifyResponse)
+def classify(request: QueryRequest):
+    """
+    Runs symptom classification via TF Serving.
+    Returns predicted condition, confidence, and top 3 predictions.
+    """
+
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty.")
+
+    result = classify_symptom(request.query)
+
+    if result["condition"] == "unknown":
+        raise HTTPException(
+            status_code=503,
+            detail="TF Serving symptom classifier is unavailable.",
+        )
+
+    return ClassifyResponse(
+        query=request.query,
+        condition=result["condition"],
+        confidence=result["confidence"],
+        low_confidence=result["low_confidence"],
+        top3=result["top3"],
+        condition_context=result["condition_context"],
     )
 
-    print(f"Retrieved Context: {retrieved_context}")
 
-    # Step 3: Generate response using fine-tuned T5
-    response = generate_response(question, retrieved_context, tokenizer, model)
-    return response
+# ---------------------------------------------------
+# POST /retrieve
+# FAISS semantic retrieval only
+# ---------------------------------------------------
 
+
+@app.post("/retrieve", response_model=RetrieveResponse)
+def retrieve(request: QueryRequest):
+    """
+    Retrieves top-3 relevant medical documents from FAISS index.
+    """
+
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty.")
+
+    try:
+        documents = retrieve_documents(request.query)
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Retrieval failed: {e}",
+        )
+
+    return RetrieveResponse(
+        query=request.query,
+        documents=documents,
+    )
+
+
+# ---------------------------------------------------
+# POST /generate
+# Full agentic RAG pipeline — main endpoint
+# ---------------------------------------------------
+
+
+@app.post("/generate", response_model=PredictResponse)
+def generate(request: QueryRequest):
+    """
+    Runs the full agentic RAG pipeline:
+        1. Symptom classification via TF Serving
+        2. Semantic retrieval via FAISS
+        3. Prompt construction
+        4. Response generation via FLAN-T5
+    """
+
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty.")
+
+    try:
+        # Step 1 — classify
+        classification = classify_symptom(request.query)
+
+        # Step 2 — retrieve
+        retrieved_docs = retrieve_documents(request.query)
+
+        # Step 3 — build prompt
+        prompt = build_prompt(
+            query=request.query,
+            retrieved_context=retrieved_docs,
+            condition_context=classification["condition_context"],
+        )
+
+        # Step 4 — generate
+        response = generate_response(prompt)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Pipeline failed: {e}",
+        )
+
+    return PredictResponse(
+        query=request.query,
+        condition=classification["condition"],
+        confidence=classification["confidence"],
+        low_confidence=classification["low_confidence"],
+        top3=classification["top3"],
+        retrieved_documents=retrieved_docs,
+        prompt=prompt,
+        response=response,
+    )
+
+
+# ---------------------------------------------------
+# ENTRY POINT
+# ---------------------------------------------------
 
 if __name__ == "__main__":
-    question = "Stomach Issue Symptoms?"
+    import uvicorn
 
-    response = rag_pipeline(question, corpus)
-    print("Generated Response:", response)
+    uvicorn.run(
+        "app:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=False,
+    )

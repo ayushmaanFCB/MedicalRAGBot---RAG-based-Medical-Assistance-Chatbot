@@ -1,0 +1,260 @@
+{
+  "info": {
+    "name": "Medical Agentic RAG API",
+    "description": "Postman collection for testing the Medical Agentic RAG pipeline endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        },
+        "description": "Check all pipeline components are live: FLAN-T5, FAISS, corpus, retriever, TF Serving."
+      },
+      "response": []
+    },
+    {
+      "name": "Classify Symptom — Mild",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have a runny nose, sneezing and mild headache since morning.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/classify",
+          "host": ["{{base_url}}"],
+          "path": ["classify"]
+        },
+        "description": "Symptom classification only via TF Serving. Expected: common cold or allergy."
+      },
+      "response": []
+    },
+    {
+      "name": "Classify Symptom — Severe",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have chest pain and difficulty breathing since this morning.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/classify",
+          "host": ["{{base_url}}"],
+          "path": ["classify"]
+        },
+        "description": "Symptom classification only via TF Serving. Expected: bronchial asthma or drug reaction."
+      },
+      "response": []
+    },
+    {
+      "name": "Classify Symptom — Skin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have scaly red patches on my skin that are very itchy.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/classify",
+          "host": ["{{base_url}}"],
+          "path": ["classify"]
+        },
+        "description": "Symptom classification only via TF Serving. Expected: psoriasis."
+      },
+      "response": []
+    },
+    {
+      "name": "Retrieve Documents — Chest Pain",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have chest pain and difficulty breathing since this morning.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/retrieve",
+          "host": ["{{base_url}}"],
+          "path": ["retrieve"]
+        },
+        "description": "FAISS semantic retrieval only. Returns top 3 relevant medical documents."
+      },
+      "response": []
+    },
+    {
+      "name": "Retrieve Documents — Fever",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have high fever and severe body pain for 5 days.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/retrieve",
+          "host": ["{{base_url}}"],
+          "path": ["retrieve"]
+        },
+        "description": "FAISS semantic retrieval only. Returns top 3 relevant medical documents."
+      },
+      "response": []
+    },
+    {
+      "name": "Generate — Chest Pain",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have chest pain and difficulty breathing since this morning.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/generate",
+          "host": ["{{base_url}}"],
+          "path": ["generate"]
+        },
+        "description": "Full agentic RAG pipeline: classify → retrieve → build prompt → generate response."
+      },
+      "response": []
+    },
+    {
+      "name": "Generate — Fever and Body Pain",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have high fever and severe body pain for 5 days.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/generate",
+          "host": ["{{base_url}}"],
+          "path": ["generate"]
+        },
+        "description": "Full agentic RAG pipeline: classify → retrieve → build prompt → generate response."
+      },
+      "response": []
+    },
+    {
+      "name": "Generate — Skin Rash",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have scaly red patches on my skin that are very itchy.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/generate",
+          "host": ["{{base_url}}"],
+          "path": ["generate"]
+        },
+        "description": "Full agentic RAG pipeline: classify → retrieve → build prompt → generate response."
+      },
+      "response": []
+    },
+    {
+      "name": "Generate — Stomach Pain",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"I have stomach pain, nausea and black stools since yesterday.\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/generate",
+          "host": ["{{base_url}}"],
+          "path": ["generate"]
+        },
+        "description": "Full agentic RAG pipeline: classify → retrieve → build prompt → generate response."
+      },
+      "response": []
+    },
+    {
+      "name": "Generate — Empty Query (Error Case)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"query\": \"\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/generate",
+          "host": ["{{base_url}}"],
+          "path": ["generate"]
+        },
+        "description": "Should return 400 Bad Request — query cannot be empty."
+      },
+      "response": []
+    }
+  ]
+}
