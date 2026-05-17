@@ -1,71 +1,80 @@
-import json
-
-from sentence_transformers import SentenceTransformer
-
 from components.response import (
-    retrieve_context,
-    embed_question,
+    retrieve_documents,
 )
 
 from components.prompt_builder import (
     build_prompt,
 )
 
-from components.tf_serving_decoder import (
-    generate_text_from_tf_serving,
+from components.flan_generator import (
+    generate_response,
 )
 
-# Load retriever model
-retriever_model = SentenceTransformer("all-MiniLM-L6-v2")
-
-# Load corpus
-with open(
-    "data/embeddings/corpus.json",
-    "r",
-) as f:
-    corpus = json.load(f)
+from components.tf_symptom_classifier import (
+    classify_symptom,
+)
 
 
-def rag_pipeline(
-    question,
-    k=3,
-):
+def rag_pipeline(query):
 
-    # Embed question
-    question_embedding = embed_question(
-        question,
-        retriever_model,
-    ).astype("float32")
+    print("\n==============================")
+    print(" MEDICAL AGENTIC RAG PIPELINE ")
+    print("==============================\n")
 
-    # Retrieve top-k documents
-    indices, distances = retrieve_context(
-        question_embedding=question_embedding,
-        k=k,
-    )
+    # -----------------------------------
+    # STEP 1 — TF SERVING CLASSIFIER AGENT
+    # -----------------------------------
 
-    print(f"Distances: {distances}")
-    print(f"Indices: {indices}")
+    print("STEP 1: Symptom Classification Agent")
+    print("-------------------------------------")
 
-    retrieved_context = "\n\n".join(
-        [f"Document {idx+1}: {corpus[i]}" for idx, i in enumerate(indices[0])]
-    )
+    classification = classify_symptom(query)
+
+    print(f"Predicted Condition : {classification['condition']}")
+    print(f"Confidence          : {classification['confidence']:.4f}")
+    print(f"Low Confidence      : {classification['low_confidence']}")
+    print(f"Top 3               : {classification['top3']}")
+    print(f"Context             : {classification['condition_context']}")
+
+    # -----------------------------------
+    # STEP 2 — RETRIEVAL AGENT
+    # -----------------------------------
+
+    print("\nSTEP 2: Retrieval Agent")
+    print("-----------------------")
+
+    retrieved_context = retrieve_documents(query)
 
     print("\nRetrieved Context:\n")
-    print(retrieved_context)
 
-    # Build prompt
-    prompt = build_prompt(
-        question=question,
+    for idx, doc in enumerate(retrieved_context, start=1):
+        print(f"Document {idx}:\n{doc}\n")
+
+    # -----------------------------------
+    # STEP 3 — PROMPT BUILDER AGENT
+    # -----------------------------------
+
+    print("\nSTEP 3: Prompt Builder Agent")
+    print("----------------------------")
+
+    final_prompt = build_prompt(
+        query=query,
         retrieved_context=retrieved_context,
+        condition_context=classification["condition_context"],
     )
 
     print("\nFinal Prompt:\n")
-    print(prompt)
+    print(final_prompt)
 
-    # Generate answer
-    generated_response = generate_text_from_tf_serving(
-        prompt=prompt,
-        max_new_tokens=64,
-    )
+    # -----------------------------------
+    # STEP 4 — GENERATION AGENT
+    # -----------------------------------
 
-    return generated_response
+    print("\nSTEP 4: FLAN-T5 Generation Agent")
+    print("--------------------------------")
+
+    response = generate_response(final_prompt)
+
+    print("\nPipeline Completed Successfully.\n")
+
+    return response

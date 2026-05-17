@@ -5,3 +5,6 @@ data/
 .gitattributes
 **/tempCodeRunner*
 **/__pycache__/
+flan_t5_medical_tf_1e_4_800
+flan_t5_medical_tf_1e_4_800_tfserving
+symptom_classifier_tf_serving
