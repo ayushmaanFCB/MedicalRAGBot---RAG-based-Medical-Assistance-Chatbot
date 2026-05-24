@@ -6,7 +6,7 @@ from langchain_groq import ChatGroq
 
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain.tools import Tool
-from langchain.memory import ConversationBufferMemory
+from langchain.memory import ConversationBufferWindowMemory
 from langchain.prompts import PromptTemplate
 
 from components.tf_symptom_classifier import classify_symptom
@@ -152,10 +152,12 @@ tools = [
 # Keeps conversation history across turns
 # ---------------------------------------------------
 
-memory = ConversationBufferMemory(
+memory = ConversationBufferWindowMemory(
     memory_key="chat_history",
     return_messages=True,
+    k=2,  # only keep last 2 exchanges
 )
+
 
 # ---------------------------------------------------
 # REACT AGENT PROMPT
@@ -263,13 +265,14 @@ def run_agent(query: str) -> dict:
         }
         reasoning_steps.append(step)
 
-        # Extract condition from classifier output
+        # Extract condition and confidence from classifier output
         if action.tool == "SymptomClassifier":
             lines = observation.split("\n")
             for line in lines:
-                if line.startswith("Predicted condition:"):
-                    condition = line.replace("Predicted condition:", "").strip()
-                    condition = condition.split("(")[0].strip()
+                if "Predicted condition:" in line:
+                    # e.g. "Predicted condition: drug reaction (confidence: 58%)"
+                    after = line.split("Predicted condition:")[-1].strip()
+                    condition = after.split("(")[0].strip()
 
         # Extract docs from retriever output
         if action.tool == "MedicalRetriever":

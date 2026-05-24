@@ -43,8 +43,6 @@ from components.langchain_agent import run_agent
 # FASTAPI APP
 # ---------------------------------------------------
 
-USE_LANGCHAIN = True
-
 app = FastAPI(
     title="Medical Agentic RAG API",
     description=(
@@ -173,6 +171,7 @@ def health():
     return {
         "status": "healthy" if all_ok else "degraded",
         "components": status,
+        "pipeline_modes": ["rag_pipeline", "langchain"],
     }
 
 
@@ -240,45 +239,18 @@ def retrieve(request: QueryRequest):
 
 
 # ---------------------------------------------------
-# POST /generate
-# Full agentic RAG pipeline — main endpoint
+# POST /generate/rag
+# Always uses original RAG pipeline
 # ---------------------------------------------------
 
 
-@app.post("/generate", response_model=PredictResponse)
-def generate(request: QueryRequest):
+@app.post("/generate/rag", response_model=PredictResponse)
+def generate_rag(request: QueryRequest):
     """
-    Runs the full agentic RAG pipeline:
-        1. Symptom classification via TF Serving
-        2. Semantic retrieval via FAISS
-        3. Prompt construction
-        4. Response generation via FLAN-T5
+    Always runs the original RAG pipeline regardless of mode.
     """
-
     if not request.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
-
-    if USE_LANGCHAIN:
-        try:
-            t0 = time.time()
-            agent_result = run_agent(request.query)
-            total_ms = round((time.time() - t0) * 1000)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"LangChain agent failed: {e}")
-
-        return PredictResponse(
-            query=request.query,
-            condition=agent_result["condition"],
-            confidence=0.0,
-            low_confidence=False,
-            top3=[],
-            retrieved_documents=agent_result["retrieved_docs"],
-            prompt="",
-            response=agent_result["response"],
-            timings={"total_ms": total_ms},
-            mode="langchain",
-            reasoning=agent_result["reasoning"],
-        )
 
     try:
         t0 = time.time()
@@ -302,7 +274,7 @@ def generate(request: QueryRequest):
         total_ms = classify_ms + retrieve_ms + generate_ms
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Pipeline failed: {e}")
+        raise HTTPException(status_code=500, detail=f"RAG pipeline failed: {e}")
 
     return PredictResponse(
         query=request.query,
@@ -322,6 +294,58 @@ def generate(request: QueryRequest):
         mode="rag_pipeline",
         reasoning=[],
     )
+
+
+# ---------------------------------------------------
+# POST /generate/agent
+# Always uses LangChain agent
+# ---------------------------------------------------
+
+
+@app.post("/generate/agent", response_model=PredictResponse)
+def generate_agent(request: QueryRequest):
+    """
+    Always runs the LangChain agentic pipeline regardless of mode.
+    """
+    if not request.query.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty.")
+
+    try:
+        t0 = time.time()
+        agent_result = run_agent(request.query)
+        total_ms = round((time.time() - t0) * 1000)
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"LangChain agent failed: {e}")
+
+    return PredictResponse(
+        query=request.query,
+        condition=agent_result["condition"],
+        confidence=0.0,
+        low_confidence=False,
+        top3=[],
+        retrieved_documents=agent_result["retrieved_docs"],
+        prompt="",
+        response=agent_result["response"],
+        timings={"total_ms": total_ms},
+        mode="langchain",
+        reasoning=agent_result["reasoning"],
+    )
+
+
+# ---------------------------------------------------
+# POST /generate
+# Full agentic RAG pipeline — main endpoint
+# ---------------------------------------------------
+
+
+@app.post("/generate", response_model=PredictResponse)
+def generate(request: QueryRequest):
+    """
+    Default pipeline endpoint — calls RAG pipeline.
+    Use /generate/rag or /generate/agent for explicit mode selection.
+    """
+    return generate_rag(request)
 
 
 # ---------------------------------------------------
