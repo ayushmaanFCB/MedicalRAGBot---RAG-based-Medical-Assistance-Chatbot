@@ -37,9 +37,13 @@ from components.flan_generator import (
 
 from components.prompt_builder import build_prompt
 
+from components.langchain_agent import run_agent
+
 # ---------------------------------------------------
 # FASTAPI APP
 # ---------------------------------------------------
+
+USE_LANGCHAIN = True
 
 app = FastAPI(
     title="Medical Agentic RAG API",
@@ -49,7 +53,7 @@ app = FastAPI(
         "FAISS semantic retrieval → "
         "FLAN-T5 response generation."
     ),
-    version="1.0.0",
+    version="2.0.0",
 )
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -95,6 +99,8 @@ class PredictResponse(BaseModel):
     prompt: str
     response: str
     timings: dict
+    mode: str
+    reasoning: list
 
 
 # ---------------------------------------------------
@@ -252,25 +258,43 @@ def generate(request: QueryRequest):
     if not request.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
 
+    if USE_LANGCHAIN:
+        try:
+            t0 = time.time()
+            agent_result = run_agent(request.query)
+            total_ms = round((time.time() - t0) * 1000)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"LangChain agent failed: {e}")
+
+        return PredictResponse(
+            query=request.query,
+            condition=agent_result["condition"],
+            confidence=0.0,
+            low_confidence=False,
+            top3=[],
+            retrieved_documents=agent_result["retrieved_docs"],
+            prompt="",
+            response=agent_result["response"],
+            timings={"total_ms": total_ms},
+            mode="langchain",
+            reasoning=agent_result["reasoning"],
+        )
+
     try:
-        # Step 1 — classify
         t0 = time.time()
         classification = classify_symptom(request.query)
         classify_ms = round((time.time() - t0) * 1000)
 
-        # Step 2 — retrieve
         t1 = time.time()
         retrieved_docs = retrieve_documents(request.query)
         retrieve_ms = round((time.time() - t1) * 1000)
 
-        # Step 3 — build prompt
         prompt = build_prompt(
             query=request.query,
             retrieved_context=retrieved_docs,
             condition_context=classification["condition_context"],
         )
 
-        # Step 4 — generate
         t2 = time.time()
         response = generate_response(prompt)
         generate_ms = round((time.time() - t2) * 1000)
@@ -278,10 +302,7 @@ def generate(request: QueryRequest):
         total_ms = classify_ms + retrieve_ms + generate_ms
 
     except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Pipeline failed: {e}",
-        )
+        raise HTTPException(status_code=500, detail=f"Pipeline failed: {e}")
 
     return PredictResponse(
         query=request.query,
@@ -298,6 +319,8 @@ def generate(request: QueryRequest):
             "generate_ms": generate_ms,
             "total_ms": total_ms,
         },
+        mode="rag_pipeline",
+        reasoning=[],
     )
 
 

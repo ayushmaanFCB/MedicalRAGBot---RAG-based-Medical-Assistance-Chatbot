@@ -6,3 +6,6 @@ flask
 numpy
 gradio
 aiofiles
+langchain==0.3.7
+langchain-groq==0.2.1
+python-dotenv==0.3.15
