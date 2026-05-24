@@ -35,6 +35,9 @@
             --red: #ff4d6d;
             --yellow: #fbbf24;
             --green: #00d4aa;
+            --purple: #a78bfa;
+            --purple-dim: rgba(167, 139, 250, 0.12);
+            --purple-border: rgba(167, 139, 250, 0.25);
             --mono: 'IBM Plex Mono', monospace;
             --sans: 'IBM Plex Sans', sans-serif;
         }
@@ -50,7 +53,6 @@
             overflow: hidden;
         }
 
-        /* ── LAYOUT ── */
         .app {
             display: grid;
             grid-template-rows: 52px 1fr 44px;
@@ -97,19 +99,60 @@
             margin-left: auto;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
         }
 
-        .header-tag {
-            font-family: var(--mono);
-            font-size: 10px;
-            color: var(--text-dim);
+        /* Mode toggle */
+        .mode-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0;
             background: var(--surface2);
             border: 1px solid var(--border2);
-            padding: 3px 8px;
-            border-radius: 4px;
-            letter-spacing: 0.08em;
+            border-radius: 8px;
+            overflow: hidden;
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.06em;
+        }
+
+        .mode-btn {
+            padding: 6px 12px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .mode-btn:hover {
+            color: var(--text-dim);
+        }
+
+        .mode-btn.active-rag {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border-right: 1px solid var(--border2);
+        }
+
+        .mode-btn.active-agent {
+            background: var(--purple-dim);
+            color: var(--purple);
+            border-left: 1px solid var(--border2);
+        }
+
+        .mode-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
         }
 
         .clear-btn {
@@ -129,67 +172,6 @@
         .clear-btn:hover {
             border-color: var(--red);
             color: var(--red);
-        }
-
-        /* ── TABS (inspector) ── */
-        .inspector {
-            grid-area: inspector;
-            display: flex;
-            flex-direction: column;
-            background: var(--surface);
-            border-left: 1px solid var(--border);
-            overflow: hidden;
-        }
-
-        .tabs {
-            display: flex;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .tab {
-            flex: 1;
-            padding: 10px 0;
-            font-family: var(--mono);
-            font-size: 10px;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            text-align: center;
-            cursor: pointer;
-            border-bottom: 2px solid transparent;
-            transition: all 0.15s;
-            background: transparent;
-            border-top: none;
-            border-left: none;
-            border-right: none;
-        }
-
-        .tab:hover {
-            color: var(--text-dim);
-        }
-
-        .tab.active {
-            color: var(--accent);
-            border-bottom-color: var(--accent);
-        }
-
-        .tab-panel {
-            display: none;
-            flex: 1;
-            overflow-y: auto;
-            flex-direction: column;
-        }
-
-        .tab-panel.active {
-            display: flex;
-        }
-
-        .tab-panel::-webkit-scrollbar {
-            width: 3px;
-        }
-
-        .tab-panel::-webkit-scrollbar-thumb {
-            background: var(--border2);
         }
 
         /* ── CHAT ── */
@@ -267,6 +249,25 @@
             font-family: var(--mono);
             font-size: 10px;
             color: var(--text-muted);
+        }
+
+        .msg-mode {
+            font-family: var(--mono);
+            font-size: 9px;
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        .msg-mode.rag {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+        }
+
+        .msg-mode.agent {
+            background: var(--purple-dim);
+            color: var(--purple);
+            border: 1px solid var(--purple-border);
         }
 
         .bubble-wrap {
@@ -380,7 +381,6 @@
             color: var(--text-dim);
             cursor: pointer;
             transition: all 0.15s;
-            font-family: var(--sans);
         }
 
         .chip:hover {
@@ -500,7 +500,68 @@
             transform: none;
         }
 
-        /* ── INSPECTOR PANEL ── */
+        /* ── INSPECTOR ── */
+        .inspector {
+            grid-area: inspector;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px 0;
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.15s;
+            background: transparent;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+        }
+
+        .tab:hover {
+            color: var(--text-dim);
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-panel {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            flex-direction: column;
+        }
+
+        .tab-panel.active {
+            display: flex;
+        }
+
+        .tab-panel::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .tab-panel::-webkit-scrollbar-thumb {
+            background: var(--border2);
+        }
+
+        /* Inspector panel */
         .inspector-panel-inner {
             padding: 16px;
             display: flex;
@@ -670,7 +731,7 @@
             font-size: 10px;
         }
 
-        /* Timing card */
+        /* Timing */
         .timing-list {
             display: flex;
             flex-direction: column;
@@ -766,21 +827,114 @@
             overflow-y: auto;
         }
 
-        /* ── STANDALONE TEST PANEL ── */
+        /* ── REASONING CARD ── */
+        .reasoning-step {
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .reasoning-step:last-child {
+            margin-bottom: 0;
+        }
+
+        .reasoning-step-header {
+            padding: 8px 12px;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .step-icon {
+            font-size: 13px;
+        }
+
+        .step-name {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--purple);
+            flex: 1;
+        }
+
+        .step-num {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--text-muted);
+            background: var(--surface2);
+            padding: 1px 6px;
+            border-radius: 3px;
+        }
+
+        .reasoning-step-body {
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .step-field {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .step-field-label {
+            font-family: var(--mono);
+            font-size: 9px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .step-field-value {
+            font-size: 11.5px;
+            color: var(--text-dim);
+            line-height: 1.6;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 6px 8px;
+            word-break: break-word;
+            white-space: pre-wrap;
+            font-family: var(--mono);
+            font-size: 11px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .step-field-value::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .step-field-value::-webkit-scrollbar-thumb {
+            background: var(--border2);
+        }
+
+        /* Tool icon colors */
+        .tool-classify .step-name {
+            color: var(--accent);
+        }
+
+        .tool-retrieve .step-name {
+            color: var(--yellow);
+        }
+
+        .tool-generate .step-name {
+            color: var(--purple);
+        }
+
+        /* Standalone test panel */
         .test-panel {
             padding: 16px;
             display: flex;
             flex-direction: column;
             gap: 12px;
             flex: 1;
-        }
-
-        .test-panel h3 {
-            font-family: var(--mono);
-            font-size: 10px;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--text-dim);
         }
 
         .test-section {
@@ -962,8 +1116,19 @@
             <div class="logo-mark">🩺</div>
             <div class="logo-text">Medical<span>RAG</span> · Playground</div>
             <div class="header-actions">
+                <a href="/static/docs.html" target="_blank" class="clear-btn" style="text-decoration:none">📖 Docs</a>
+
+                <!-- Mode toggle -->
+                <div class="mode-toggle">
+                    <button class="mode-btn active-rag" id="btn-rag" onclick="setMode('rag')">
+                        <span class="mode-dot"></span> RAG Pipeline
+                    </button>
+                    <button class="mode-btn" id="btn-agent" onclick="setMode('agent')">
+                        <span class="mode-dot"></span> Agent
+                    </button>
+                </div>
+
                 <button class="clear-btn" onclick="clearChat()">↺ Clear</button>
-                <div class="header-tag">Agentic Pipeline</div>
             </div>
         </header>
 
@@ -973,8 +1138,7 @@
                 <div class="welcome" id="welcome">
                     <div class="welcome-icon">🧬</div>
                     <h2>Medical Agentic RAG</h2>
-                    <p>Describe your symptoms. The pipeline will classify your condition, retrieve relevant context, and
-                        generate a medical response.</p>
+                    <p>Describe your symptoms. Toggle between RAG Pipeline and LangChain Agent mode in the header.</p>
                     <div class="welcome-chips">
                         <div class="chip" onclick="useChip(this)">I have chest pain and difficulty breathing</div>
                         <div class="chip" onclick="useChip(this)">I have a runny nose and sneezing since morning</div>
@@ -1000,7 +1164,7 @@
                 <button class="tab" onclick="switchTab('test', this)">Test Agents</button>
             </div>
 
-            <!-- Pipeline inspector panel -->
+            <!-- Pipeline inspector -->
             <div class="tab-panel active" id="tab-pipeline">
                 <div class="inspector-panel-inner" id="inspectorBody">
                     <div class="inspector-empty" id="inspectorEmpty">
@@ -1017,7 +1181,6 @@
             <!-- Standalone test panel -->
             <div class="tab-panel" id="tab-test">
                 <div class="test-panel">
-
                     <div class="test-section">
                         <div class="test-label">Test · /classify</div>
                         <textarea class="test-input" id="classifyInput" placeholder="Describe symptoms to classify..."
@@ -1027,9 +1190,7 @@
                         </div>
                         <div class="test-result empty" id="classifyResult">Result will appear here...</div>
                     </div>
-
                     <div class="test-sep"></div>
-
                     <div class="test-section">
                         <div class="test-label">Test · /retrieve</div>
                         <textarea class="test-input" id="retrieveInput"
@@ -1039,7 +1200,6 @@
                         </div>
                         <div class="test-result empty" id="retrieveResult">Result will appear here...</div>
                     </div>
-
                 </div>
             </div>
         </div>
@@ -1068,6 +1228,28 @@
 
     <script>
         const API = 'http://localhost:8000';
+        let currentMode = 'rag'; // 'rag' or 'agent'
+
+        // ── MODE TOGGLE ──
+        function setMode(mode) {
+            currentMode = mode;
+            const btnRag = document.getElementById('btn-rag');
+            const btnAgent = document.getElementById('btn-agent');
+
+            if (mode === 'rag') {
+                btnRag.classList.add('active-rag');
+                btnAgent.classList.remove('active-agent');
+            } else {
+                btnAgent.classList.add('active-agent');
+                btnRag.classList.remove('active-rag');
+            }
+        }
+
+        function getEndpoint() {
+            return currentMode === 'rag'
+                ? `${API}/generate/rag`
+                : `${API}/generate/agent`;
+        }
 
         // ── TAB SWITCHING ──
         function switchTab(name, btn) {
@@ -1079,12 +1261,11 @@
 
         // ── CLEAR CHAT ──
         function clearChat() {
-            const msgs = document.getElementById('messages');
-            msgs.innerHTML = `
+            document.getElementById('messages').innerHTML = `
       <div class="welcome" id="welcome">
         <div class="welcome-icon">🧬</div>
         <h2>Medical Agentic RAG</h2>
-        <p>Describe your symptoms. The pipeline will classify your condition, retrieve relevant context, and generate a medical response.</p>
+        <p>Describe your symptoms. Toggle between RAG Pipeline and LangChain Agent mode in the header.</p>
         <div class="welcome-chips">
           <div class="chip" onclick="useChip(this)">I have chest pain and difficulty breathing</div>
           <div class="chip" onclick="useChip(this)">I have a runny nose and sneezing since morning</div>
@@ -1092,8 +1273,7 @@
           <div class="chip" onclick="useChip(this)">I have burning sensation after eating</div>
         </div>
       </div>`;
-            const body = document.getElementById('inspectorBody');
-            body.innerHTML = `
+            document.getElementById('inspectorBody').innerHTML = `
       <div class="inspector-empty" id="inspectorEmpty">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -1102,27 +1282,13 @@
       </div>`;
         }
 
-        function autoResize(el) {
-            el.style.height = 'auto';
-            el.style.height = Math.min(el.scrollHeight, 120) + 'px';
-        }
-
-        function useChip(el) {
-            document.getElementById('input').value = el.textContent;
-            autoResize(document.getElementById('input'));
-            document.getElementById('input').focus();
-        }
-
-        function handleKey(e) {
-            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-        }
-
-        function nowTime() {
-            return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        }
+        function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }
+        function useChip(el) { document.getElementById('input').value = el.textContent; autoResize(document.getElementById('input')); document.getElementById('input').focus(); }
+        function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+        function nowTime() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
         // ── APPEND MESSAGE ──
-        function appendMessage(role, text, rawText) {
+        function appendMessage(role, text, rawText, mode) {
             const welcome = document.getElementById('welcome');
             if (welcome) welcome.remove();
 
@@ -1130,12 +1296,19 @@
             const div = document.createElement('div');
             div.className = `message ${role}`;
 
-            const copyBtn = role === 'bot' ? `<button class="copy-btn" onclick="copyText(this, \`${escAttr(rawText || text)}\`)" title="Copy">⎘</button>` : '';
+            const modeBadge = (role === 'bot' && mode)
+                ? `<span class="msg-mode ${mode === 'langchain' ? 'agent' : 'rag'}">${mode === 'langchain' ? '🔗 Agent' : '⚡ RAG'}</span>`
+                : '';
+
+            const copyBtn = role === 'bot'
+                ? `<button class="copy-btn" onclick="copyText(this, \`${escAttr(rawText || text)}\`)" title="Copy">⎘</button>`
+                : '';
 
             div.innerHTML = `
       <div class="msg-meta">
         <div class="msg-label">${role === 'user' ? 'You' : 'Assistant'}</div>
         <div class="msg-time">${nowTime()}</div>
+        ${modeBadge}
       </div>
       <div class="bubble-wrap">
         <div class="bubble">${text}</div>
@@ -1143,14 +1316,11 @@
       </div>`;
             msgs.appendChild(div);
             msgs.scrollTop = msgs.scrollHeight;
-            return div;
         }
 
-        // ── COPY ──
         function copyText(btn, text) {
             navigator.clipboard.writeText(text).then(() => {
-                btn.classList.add('copied');
-                btn.textContent = '✓';
+                btn.classList.add('copied'); btn.textContent = '✓';
                 setTimeout(() => { btn.classList.remove('copied'); btn.textContent = '⎘'; }, 1500);
             });
         }
@@ -1173,20 +1343,78 @@
 
         // ── TIMING CARD ──
         function timingCard(timings) {
+            const total = timings.total_ms;
             const stages = [
                 { label: 'Classify', key: 'classify_ms' },
                 { label: 'Retrieve', key: 'retrieve_ms' },
                 { label: 'Generate', key: 'generate_ms' },
             ];
-            const total = timings.total_ms;
-            const rowsHtml = stages.map(s => {
-                const ms = timings[s.key] || 0;
-                const pct = total > 0 ? Math.round((ms / total) * 100) : 0;
+
+            const hasStages = stages.some(s => timings[s.key]);
+
+            const rowsHtml = hasStages
+                ? stages.map(s => {
+                    const ms = timings[s.key] || 0;
+                    if (!ms) return '';
+                    const pct = total > 0 ? Math.round((ms / total) * 100) : 0;
+                    return `<div class="timing-item">
+                <div class="timing-stage">${s.label}</div>
+                <div class="timing-bar-wrap"><div class="timing-bar" style="width:${pct}%"></div></div>
+                <div class="timing-val">${ms}ms</div>
+            </div>`;
+                }).join('')
+                : `<div class="timing-item">
+            <div class="timing-stage">Full Agent Pipeline</div>
+            <div class="timing-bar-wrap"><div class="timing-bar" style="width:100%;opacity:0.4"></div></div>
+            <div class="timing-val">${total}ms</div>
+           </div>`;
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+        <div class="card-header" onclick="toggleCard(this)">
+            <div class="card-title">⏱ Stage Timings</div>
+            <div class="card-toggle">▾</div>
+        </div>
+        <div class="card-body">
+            <div class="timing-list">${rowsHtml}</div>
+            <div class="timing-total"><span>Total Pipeline</span><span>${total}ms</span></div>
+        </div>`;
+            return card;
+        }
+
+        // ── REASONING CARD ──
+        function reasoningCard(steps) {
+            const toolMeta = {
+                'SymptomClassifier': { icon: '🔬', cls: 'tool-classify' },
+                'MedicalRetriever': { icon: '📄', cls: 'tool-retrieve' },
+                'MedicalGenerator': { icon: '⚙️', cls: 'tool-generate' },
+            };
+
+            const stepsHtml = steps.map((step, i) => {
+                const meta = toolMeta[step.tool] || { icon: '🔧', cls: '' };
+                const inputPreview = typeof step.input === 'string'
+                    ? escHtml(step.input.substring(0, 300)) + (step.input.length > 300 ? '...' : '')
+                    : escHtml(JSON.stringify(step.input).substring(0, 300));
+                const outputPreview = escHtml(step.output.substring(0, 400)) + (step.output.length > 400 ? '...' : '');
+
                 return `
-        <div class="timing-item">
-          <div class="timing-stage">${s.label}</div>
-          <div class="timing-bar-wrap"><div class="timing-bar" style="width:${pct}%"></div></div>
-          <div class="timing-val">${ms}ms</div>
+        <div class="reasoning-step ${meta.cls}">
+          <div class="reasoning-step-header">
+            <span class="step-icon">${meta.icon}</span>
+            <span class="step-name">${step.tool}</span>
+            <span class="step-num">Step ${i + 1}</span>
+          </div>
+          <div class="reasoning-step-body">
+            <div class="step-field">
+              <div class="step-field-label">Input</div>
+              <div class="step-field-value">${inputPreview}</div>
+            </div>
+            <div class="step-field">
+              <div class="step-field-label">Output</div>
+              <div class="step-field-value">${outputPreview}</div>
+            </div>
+          </div>
         </div>`;
             }).join('');
 
@@ -1194,13 +1422,10 @@
             card.className = 'card';
             card.innerHTML = `
       <div class="card-header" onclick="toggleCard(this)">
-        <div class="card-title">⏱ Stage Timings</div>
+        <div class="card-title" style="color:var(--purple)">💭 Agent Reasoning</div>
         <div class="card-toggle">▾</div>
       </div>
-      <div class="card-body">
-        <div class="timing-list">${rowsHtml}</div>
-        <div class="timing-total"><span>Total Pipeline</span><span>${total}ms</span></div>
-      </div>`;
+      <div class="card-body" style="padding: 12px;">${stepsHtml}</div>`;
             return card;
         }
 
@@ -1209,61 +1434,84 @@
             const body = document.getElementById('inspectorBody');
             body.innerHTML = '';
 
-            // Timing card — first, most visible
+            // ── TIMING CARD (both modes) ──
             if (data.timings) body.appendChild(timingCard(data.timings));
 
-            // Condition card
-            const confPct = Math.round(data.confidence * 100);
-            const top3Html = data.top3.map((item, i) => `
-      <div class="top3-item">
-        <span class="rank">#${i + 1}</span>
-        <span class="label">${item[0]}</span>
-        <span class="score">${Math.round(item[1] * 100)}%</span>
-      </div>`).join('');
+            // ══════════════════════════════════════════
+            // AGENT MODE
+            // ══════════════════════════════════════════
+            if (data.mode === 'langchain') {
 
-            const condCard = document.createElement('div');
-            condCard.className = 'card';
-            condCard.innerHTML = `
-      <div class="card-header" onclick="toggleCard(this)">
-        <div class="card-title">🔬 Classified Condition</div>
-        <div class="card-toggle">▾</div>
-      </div>
-      <div class="card-body">
-        <div class="condition-name">${data.condition}</div>
-        <div class="confidence-bar-wrap">
-          <div class="confidence-label"><span>Confidence</span><span>${confPct}%</span></div>
-          <div class="confidence-bar"><div class="confidence-fill" style="width:${confPct}%"></div></div>
-        </div>
-        ${data.low_confidence ? '<div class="low-confidence-badge">⚠ Low confidence</div>' : ''}
-        <div class="top3-list">${top3Html}</div>
-      </div>`;
-            body.appendChild(condCard);
+                // Reasoning card — all steps expanded
+                if (data.reasoning && data.reasoning.length > 0) {
+                    body.appendChild(reasoningCard(data.reasoning));
+                }
 
-            // Docs card
-            const docsCard = document.createElement('div');
-            docsCard.className = 'card collapsed';
-            const docsHtml = data.retrieved_documents.map((doc, i) => `
-      <div class="doc-item"><div class="doc-num">DOC ${i + 1}</div>${escHtml(doc)}</div>`).join('');
-            docsCard.innerHTML = `
-      <div class="card-header" onclick="toggleCard(this)">
-        <div class="card-title">📄 Retrieved Documents</div>
-        <div class="card-toggle">▾</div>
-      </div>
-      <div class="card-body">${docsHtml}</div>`;
-            body.appendChild(docsCard);
+                // ══════════════════════════════════════════
+                // RAG MODE
+                // ══════════════════════════════════════════
+            } else {
 
-            // Prompt card
-            const promptCard = document.createElement('div');
-            promptCard.className = 'card collapsed';
-            promptCard.innerHTML = `
-      <div class="card-header" onclick="toggleCard(this)">
-        <div class="card-title">📝 Prompt · FLAN-T5</div>
-        <div class="card-toggle">▾</div>
-      </div>
-      <div class="card-body">
-        <div class="prompt-text">${escHtml(data.prompt)}</div>
-      </div>`;
-            body.appendChild(promptCard);
+                // Condition card
+                if (data.condition) {
+                    const confPct = Math.round((data.confidence || 0) * 100);
+                    const top3Html = (data.top3 || []).map((item, i) => `
+                <div class="top3-item">
+                    <span class="rank">#${i + 1}</span>
+                    <span class="label">${item[0]}</span>
+                    <span class="score">${Math.round(item[1] * 100)}%</span>
+                </div>`).join('');
+
+                    const condCard = document.createElement('div');
+                    condCard.className = 'card';
+                    condCard.innerHTML = `
+                <div class="card-header" onclick="toggleCard(this)">
+                    <div class="card-title">🔬 Classified Condition</div>
+                    <div class="card-toggle">▾</div>
+                </div>
+                <div class="card-body">
+                    <div class="condition-name">${data.condition}</div>
+                    <div class="confidence-bar-wrap">
+                        <div class="confidence-label"><span>Confidence</span><span>${confPct}%</span></div>
+                        <div class="confidence-bar"><div class="confidence-fill" style="width:${confPct}%"></div></div>
+                    </div>
+                    ${data.low_confidence ? '<div class="low-confidence-badge">⚠ Low confidence</div>' : ''}
+                    <div class="top3-list">${top3Html}</div>
+                </div>`;
+                    body.appendChild(condCard);
+                }
+
+                // Retrieved docs card
+                if (data.retrieved_documents && data.retrieved_documents.length > 0) {
+                    const docsCard = document.createElement('div');
+                    docsCard.className = 'card collapsed';
+                    const docsHtml = data.retrieved_documents.map((doc, i) =>
+                        `<div class="doc-item"><div class="doc-num">DOC ${i + 1}</div>${escHtml(doc)}</div>`
+                    ).join('');
+                    docsCard.innerHTML = `
+                <div class="card-header" onclick="toggleCard(this)">
+                    <div class="card-title">📄 Retrieved Documents</div>
+                    <div class="card-toggle">▾</div>
+                </div>
+                <div class="card-body">${docsHtml}</div>`;
+                    body.appendChild(docsCard);
+                }
+
+                // Prompt card
+                if (data.prompt) {
+                    const promptCard = document.createElement('div');
+                    promptCard.className = 'card collapsed';
+                    promptCard.innerHTML = `
+                <div class="card-header" onclick="toggleCard(this)">
+                    <div class="card-title">📝 Prompt · FLAN-T5</div>
+                    <div class="card-toggle">▾</div>
+                </div>
+                <div class="card-body">
+                    <div class="prompt-text">${escHtml(data.prompt)}</div>
+                </div>`;
+                    body.appendChild(promptCard);
+                }
+            }
         }
 
         function toggleCard(header) { header.closest('.card').classList.toggle('collapsed'); }
@@ -1279,11 +1527,11 @@
             input.value = '';
             input.style.height = 'auto';
 
-            appendMessage('user', escHtml(query), query);
+            appendMessage('user', escHtml(query), query, null);
             showTyping();
 
             try {
-                const res = await fetch(`${API}/generate`, {
+                const res = await fetch(getEndpoint(), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ query }),
@@ -1292,44 +1540,35 @@
                 hideTyping();
 
                 if (!res.ok) {
-                    appendMessage('bot', `<span style="color:var(--red)">Error: ${escHtml(data.detail || 'Pipeline failed.')}</span>`);
+                    appendMessage('bot', `<span style="color:var(--red)">Error: ${escHtml(data.detail || 'Pipeline failed.')}</span>`, '', null);
                 } else {
-                    appendMessage('bot', escHtml(data.response), data.response);
+                    appendMessage('bot', escHtml(data.response), data.response, data.mode);
                     updateInspector(data);
-                    // Switch to inspector tab automatically
                     document.querySelectorAll('.tab')[0].click();
                 }
             } catch (err) {
                 hideTyping();
-                appendMessage('bot', `<span style="color:var(--red)">Could not reach server. Is FastAPI running?</span>`);
+                appendMessage('bot', `<span style="color:var(--red)">Could not reach server. Is FastAPI running?</span>`, '', null);
             }
 
             btn.disabled = false;
             input.focus();
         }
 
-        // ── STANDALONE /classify TEST ──
+        // ── STANDALONE TESTS ──
         async function runClassify() {
             const query = document.getElementById('classifyInput').value.trim();
             const result = document.getElementById('classifyResult');
             const btn = document.getElementById('classifyBtn');
             if (!query) return;
-
             btn.disabled = true;
             result.className = 'test-result';
             result.textContent = 'Running...';
-
             try {
-                const res = await fetch(`${API}/classify`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query }),
-                });
+                const res = await fetch(`${API}/classify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
                 const data = await res.json();
-
-                if (!res.ok) {
-                    result.textContent = `Error: ${data.detail}`;
-                } else {
+                if (!res.ok) { result.textContent = `Error: ${data.detail}`; }
+                else {
                     result.innerHTML = formatTestResult({
                         condition: data.condition,
                         confidence: `${Math.round(data.confidence * 100)}%`,
@@ -1337,40 +1576,24 @@
                         top3: data.top3.map(([l, s]) => `${l} (${Math.round(s * 100)}%)`).join(', '),
                     });
                 }
-            } catch {
-                result.textContent = 'Error: Could not reach server.';
-            }
+            } catch { result.textContent = 'Error: Could not reach server.'; }
             btn.disabled = false;
         }
 
-        // ── STANDALONE /retrieve TEST ──
         async function runRetrieve() {
             const query = document.getElementById('retrieveInput').value.trim();
             const result = document.getElementById('retrieveResult');
             const btn = document.getElementById('retrieveBtn');
             if (!query) return;
-
             btn.disabled = true;
             result.className = 'test-result';
             result.textContent = 'Running...';
-
             try {
-                const res = await fetch(`${API}/retrieve`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query }),
-                });
+                const res = await fetch(`${API}/retrieve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
                 const data = await res.json();
-
-                if (!res.ok) {
-                    result.textContent = `Error: ${data.detail}`;
-                } else {
-                    const docs = data.documents.map((d, i) => `[${i + 1}] ${d}`).join('\n\n');
-                    result.textContent = docs;
-                }
-            } catch {
-                result.textContent = 'Error: Could not reach server.';
-            }
+                if (!res.ok) { result.textContent = `Error: ${data.detail}`; }
+                else { result.textContent = data.documents.map((d, i) => `[${i + 1}] ${d}`).join('\n\n'); }
+            } catch { result.textContent = 'Error: Could not reach server.'; }
             btn.disabled = false;
         }
 

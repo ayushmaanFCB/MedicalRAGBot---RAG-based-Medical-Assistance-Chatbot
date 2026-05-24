@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical RAG · Docs</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0a0c0f;
+            --surface: #111318;
+            --surface2: #181b22;
+            --border: #1e2330;
+            --border2: #252a38;
+            --accent: #00d4aa;
+            --accent-dim: rgba(0, 212, 170, 0.12);
+            --text: #e2e8f0;
+            --text-dim: #64748b;
+            --text-muted: #334155;
+            --purple: #a78bfa;
+            --purple-dim: rgba(167, 139, 250, 0.12);
+            --yellow: #fbbf24;
+            --red: #ff4d6d;
+            --mono: 'IBM Plex Mono', monospace;
+            --sans: 'IBM Plex Sans', sans-serif;
+        }
+
+        html,
+        body {
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            font-size: 14px;
+            line-height: 1.6;
+            overflow: hidden;
+        }
+
+        .app {
+            display: grid;
+            grid-template-rows: 52px 1fr;
+            height: 100vh;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .back-btn {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            background: transparent;
+            border: 1px solid var(--border2);
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .back-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .logo-mark {
+            width: 28px;
+            height: 28px;
+            background: var(--accent);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .logo-text {
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        .logo-text span {
+            color: var(--accent);
+        }
+
+        .header-tag {
+            margin-left: auto;
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text-dim);
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* ── MAIN CONTENT ── */
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            overflow: hidden;
+        }
+
+        /* ── MINDMAP PANEL ── */
+        .mindmap-panel {
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        .panel-header::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        iframe {
+            flex: 1;
+            border: none;
+            background: white;
+        }
+
+        /* ── DOCS PANEL ── */
+        .docs-panel {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--surface);
+        }
+
+        .docs-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .docs-body::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .docs-body::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 2px;
+        }
+
+        /* Intro */
+        .docs-intro {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .docs-intro h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .docs-intro p {
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.7;
+        }
+
+        /* Section */
+        .doc-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .section-title {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Feature cards */
+        .feature {
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .feature-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .feature-desc {
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.65;
+        }
+
+        /* Mode badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: var(--mono);
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.04em;
+        }
+
+        .badge.rag {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+        }
+
+        .badge.agent {
+            background: var(--purple-dim);
+            color: var(--purple);
+            border: 1px solid rgba(167, 139, 250, 0.25);
+        }
+
+        /* Steps */
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .step {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .step-num {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--accent);
+            background: var(--accent-dim);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+            border-radius: 4px;
+            padding: 1px 7px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .step-text {
+            font-size: 12.5px;
+            color: var(--text-dim);
+            line-height: 1.65;
+        }
+
+        .step-text strong {
+            color: var(--text);
+        }
+
+        /* Pipeline flow */
+        .pipeline-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .flow-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-dim);
+            padding: 6px 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+
+        .flow-icon {
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .flow-label {
+            flex: 1;
+        }
+
+        .flow-label strong {
+            color: var(--text);
+        }
+
+        .flow-tech {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .flow-arrow {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 11px;
+            padding: 0 10px;
+        }
+
+        /* Tip */
+        .tip {
+            background: rgba(251, 191, 36, 0.08);
+            border: 1px solid rgba(251, 191, 36, 0.2);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.65;
+            display: flex;
+            gap: 8px;
+        }
+
+        .tip-icon {
+            flex-shrink: 0;
+        }
+
+        /* Divider */
+        .divider {
+            height: 1px;
+            background: var(--border);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+
+        <!-- HEADER -->
+        <header>
+            <a href="/" class="back-btn">← Playground</a>
+            <div class="logo-mark">🩺</div>
+            <div class="logo-text">Medical<span>RAG</span> · Docs</div>
+            <div class="header-tag">Pipeline Guide</div>
+        </header>
+
+        <!-- CONTENT -->
+        <div class="content">
+
+            <!-- MINDMAP -->
+            <div class="mindmap-panel">
+                <div class="panel-header">Pipeline Architecture — Interactive Mindmap</div>
+                <iframe src="/static/mindmap.html" title="Medical RAG Pipeline Mindmap"></iframe>
+            </div>
+
+            <!-- DOCS -->
+            <div class="docs-panel">
+                <div class="panel-header">How to Use This Playground</div>
+                <div class="docs-body">
+
+                    <!-- Intro -->
+                    <div class="docs-intro">
+                        <h1>Medical RAG Playground</h1>
+                        <p>An agentic medical AI system that classifies your symptoms, retrieves relevant medical
+                            context, and generates a doctor-style response — all in a transparent, inspectable pipeline.
+                        </p>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Getting Started -->
+                    <div class="doc-section">
+                        <div class="section-title">Getting Started</div>
+                        <div class="steps">
+                            <div class="step">
+                                <div class="step-num">01</div>
+                                <div class="step-text"><strong>Choose a mode</strong> — select <span class="badge rag">⚡
+                                        RAG Pipeline</span> or <span class="badge agent">🔗 Agent</span> from the toggle
+                                    in the header.</div>
+                            </div>
+                            <div class="step">
+                                <div class="step-num">02</div>
+                                <div class="step-text"><strong>Describe your symptoms</strong> — type naturally in the
+                                    chat input, or click one of the sample chips to try a pre-built query.</div>
+                            </div>
+                            <div class="step">
+                                <div class="step-num">03</div>
+                                <div class="step-text"><strong>Inspect the pipeline</strong> — after each response, the
+                                    Inspector panel updates automatically showing what happened at each stage.</div>
+                            </div>
+                            <div class="step">
+                                <div class="step-num">04</div>
+                                <div class="step-text"><strong>Compare modes</strong> — switch between RAG and Agent,
+                                    send the same query, and observe how the inspector output differs.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Modes -->
+                    <div class="doc-section">
+                        <div class="section-title">Pipeline Modes</div>
+
+                        <div class="feature">
+                            <div class="feature-title"><span class="badge rag">⚡ RAG Pipeline</span></div>
+                            <div class="feature-desc">Runs a fixed 4-stage sequence every time — classify → retrieve →
+                                build prompt → generate. Fast, deterministic, and stateless. Each query is independent
+                                with no memory of previous questions.</div>
+                        </div>
+
+                        <div class="feature">
+                            <div class="feature-title"><span class="badge agent">🔗 LangChain Agent</span></div>
+                            <div class="feature-desc">A Llama 3.3 70B reasoning engine dynamically orchestrates the same
+                                tools. The agent reasons about what to do at each step and retains short-term
+                                conversation memory — making it context-aware across multiple turns.</div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Pipeline Flow -->
+                    <div class="doc-section">
+                        <div class="section-title">What Happens Under the Hood</div>
+                        <div class="pipeline-flow">
+                            <div class="flow-item">
+                                <span class="flow-icon">🔬</span>
+                                <span class="flow-label"><strong>Symptom Classifier</strong> — predicts medical
+                                    condition</span>
+                                <span class="flow-tech">TF Serving · BERT</span>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="flow-item">
+                                <span class="flow-icon">📄</span>
+                                <span class="flow-label"><strong>Medical Retriever</strong> — finds relevant
+                                    context</span>
+                                <span class="flow-tech">FAISS · MiniLM</span>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="flow-item">
+                                <span class="flow-icon">📝</span>
+                                <span class="flow-label"><strong>Prompt Builder</strong> — assembles structured
+                                    prompt</span>
+                                <span class="flow-tech">HealthCareMagic format</span>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="flow-item">
+                                <span class="flow-icon">⚙️</span>
+                                <span class="flow-label"><strong>FLAN-T5 Generator</strong> — generates medical
+                                    response</span>
+                                <span class="flow-tech">Fine-tuned · TF native</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Inspector -->
+                    <div class="doc-section">
+                        <div class="section-title">Reading the Inspector</div>
+
+                        <div class="feature">
+                            <div class="feature-title">⏱ Stage Timings</div>
+                            <div class="feature-desc">Shows how long each stage took. RAG mode shows individual
+                                classify/retrieve/generate bars. Agent mode shows total pipeline time.</div>
+                        </div>
+
+                        <div class="feature">
+                            <div class="feature-title">💭 Agent Reasoning <span
+                                    style="font-size:10px;color:var(--text-muted)">(Agent mode only)</span></div>
+                            <div class="feature-desc">Shows the full reasoning trace — what input each tool received and
+                                what it returned. Step 1 is classifier, Step 2 is retriever, Step 3 is generator.</div>
+                        </div>
+
+                        <div class="feature">
+                            <div class="feature-title">🔬 Classified Condition <span
+                                    style="font-size:10px;color:var(--text-muted)">(RAG mode only)</span></div>
+                            <div class="feature-desc">The predicted medical condition from the BERT classifier with
+                                confidence score and top 3 predictions. Low confidence triggers a fallback to top-3
+                                context.</div>
+                        </div>
+
+                        <div class="feature">
+                            <div class="feature-title">📄 Retrieved Documents <span
+                                    style="font-size:10px;color:var(--text-muted)">(RAG mode only)</span></div>
+                            <div class="feature-desc">The 3 most semantically similar medical cases from the
+                                HealthCareMagic-100k corpus, retrieved via FAISS vector search.</div>
+                        </div>
+
+                        <div class="feature">
+                            <div class="feature-title">📝 Prompt · FLAN-T5 <span
+                                    style="font-size:10px;color:var(--text-muted)">(RAG mode only)</span></div>
+                            <div class="feature-desc">The exact prompt sent to FLAN-T5 — structured to match the
+                                fine-tuning format used during training.</div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Test Agents tab -->
+                    <div class="doc-section">
+                        <div class="section-title">Test Agents Tab</div>
+                        <div class="feature">
+                            <div class="feature-title">🧪 Standalone Testing</div>
+                            <div class="feature-desc">Test the classifier and retriever independently without running
+                                the full pipeline. Useful for debugging individual components or verifying TF Serving is
+                                returning expected results.</div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Tips -->
+                    <div class="doc-section">
+                        <div class="section-title">Tips</div>
+                        <div class="tip">
+                            <span class="tip-icon">💡</span>
+                            <span>Be descriptive with symptoms — include duration, severity, and location for better
+                                classification and retrieval results.</span>
+                        </div>
+                        <div class="tip">
+                            <span class="tip-icon">🔗</span>
+                            <span>In Agent mode, follow-up questions work — the agent remembers the last 2 exchanges.
+                                Try "Is this serious?" after describing symptoms.</span>
+                        </div>
+                        <div class="tip">
+                            <span class="tip-icon">⚡</span>
+                            <span>RAG mode is faster (~5-10s). Agent mode is slower (~30s) due to Llama reasoning via
+                                Groq API.</span>
+                        </div>
+                        <div class="tip">
+                            <span class="tip-icon">⚠️</span>
+                            <span>This is a research demo — responses are AI-generated and not a substitute for
+                                professional medical advice.</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+
+</html>
